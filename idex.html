@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDamage — Markedsundersøkelse</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8132A;
+    --orange: #F46A1A;
+    --dark: #0D0B0A;
+    --card: #221F1B;
+    --card2: #2A2520;
+    --border: rgba(255,255,255,0.14);
+    --muted: #A89880;
+    --light: #F5F0E8;
+    --cream: #EDE8DF;
+    --green: #2ECC71;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--dark); color:var(--light); font-family:'Instrument Sans',sans-serif; min-height:100vh; }
+  .page { display:none; }
+  .page.active { display:block; }
+
+/* ─── SURVEY ─── */
+.s-header { padding:3rem 2rem 2rem; text-align:center; position:relative; overflow:hidden; }
+.s-header::before { content:’’; position:absolute; top:-60px; left:50%; transform:translateX(-50%); width:500px; height:300px; background:radial-gradient(ellipse,rgba(232,19,42,0.22) 0%,transparent 70%); pointer-events:none; }
+.brand { font-family:‘Bebas Neue’,sans-serif; font-size:2.8rem; letter-spacing:0.08em; }
+.brand span { color:var(–red); }
+.s-title { font-family:‘Instrument Serif’,serif; font-size:clamp(1.5rem,5vw,2.4rem); font-style:italic; color:var(–cream); margin:0.6rem 0 0.8rem; line-height:1.2; }
+.s-sub { font-size:0.92rem; color:var(–muted); max-width:440px; margin:0 auto; line-height:1.7; }
+.progress-wrap { max-width:560px; margin:2.5rem auto 0; padding:0 1rem; }
+.progress-label { display:flex; justify-content:space-between; font-size:0.75rem; letter-spacing:0.12em; text-transform:uppercase; color:var(–muted); margin-bottom:0.5rem; }
+.progress-bar { height:3px; background:rgba(255,255,255,0.1); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(–red),var(–orange)); border-radius:2px; transition:width 0.5s cubic-bezier(.4,0,.2,1); }
+.s-main { max-width:600px; margin:0 auto; padding:2.5rem 1.5rem 6rem; }
+.question-card { display:none; animation:slideIn 0.4s ease both; }
+.question-card.active { display:block; }
+@keyframes slideIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.q-number { font-size:0.72rem; letter-spacing:0.3em; text-transform:uppercase; color:var(–red); margin-bottom:0.8rem; display:flex; align-items:center; gap:0.5rem; }
+.q-number::after { content:’’; flex:1; height:1px; background:var(–border); }
+.q-text { font-family:‘Instrument Serif’,serif; font-size:clamp(1.35rem,4vw,1.85rem); line-height:1.25; color:var(–light); margin-bottom:0.5rem; }
+.q-hint { font-size:0.78rem; color:var(–muted); margin-bottom:1.5rem; }
+
+/* Scale */
+.scale-wrap { margin-bottom:2rem; }
+.scale-labels { display:flex; justify-content:space-between; font-size:0.8rem; color:var(–muted); margin-bottom:0.8rem; }
+.scale-btns { display:flex; gap:0.35rem; }
+.scale-btn { flex:1; aspect-ratio:1; background:var(–card); border:1px solid var(–border); color:var(–light); font-family:‘Instrument Sans’,sans-serif; font-size:0.92rem; font-weight:600; cursor:pointer; transition:all 0.15s ease; position:relative; overflow:hidden; }
+.scale-btn::before { content:’’; position:absolute; inset:0; background:var(–red); transform:scaleY(0); transform-origin:bottom; transition:transform 0.18s ease; }
+.scale-btn span { position:relative; z-index:1; }
+.scale-btn:hover { border-color:rgba(232,19,42,0.5); }
+.scale-btn:hover::before { transform:scaleY(0.3); }
+.scale-btn.selected { border-color:var(–red); }
+.scale-btn.selected::before { transform:scaleY(1); }
+
+/* Slider */
+.slider-wrap { margin-bottom:2rem; }
+.price-display { font-family:‘Bebas Neue’,sans-serif; font-size:5rem; color:var(–light); line-height:1; margin-bottom:0.2rem; transition:color 0.2s; }
+.price-display.pulse { color:var(–orange); }
+.price-unit { font-size:0.78rem; color:var(–muted); letter-spacing:0.2em; text-transform:uppercase; margin-bottom:1.8rem; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:3px; outline:none; border-radius:2px; cursor:pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; background:var(–red); border-radius:50%; cursor:pointer; border:3px solid var(–dark); box-shadow:0 0 0 1px var(–red); transition:transform 0.15s; }
+input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.2); }
+input[type=range]::-moz-range-thumb { width:24px; height:24px; background:var(–red); border-radius:50%; cursor:pointer; border:3px solid var(–dark); }
+.slider-ticks { display:flex; justify-content:space-between; margin-top:0.7rem; font-size:0.72rem; color:var(–muted); }
+
+/* Multi-select (hvem + knuse) */
+.multi-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:2rem; }
+.multi-btn { background:var(–card); border:1px solid var(–border); color:var(–light); padding:1rem 1rem; text-align:left; font-family:‘Instrument Sans’,sans-serif; font-size:0.9rem; cursor:pointer; transition:all 0.15s ease; display:flex; align-items:center; gap:0.75rem; position:relative; overflow:hidden; }
+.multi-btn::before { content:’’; position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,rgba(232,19,42,0.2),transparent); transition:width 0.25s ease; }
+.multi-btn:hover { border-color:rgba(232,19,42,0.5); }
+.multi-btn:hover::before { width:100%; }
+.multi-btn.selected { border-color:var(–red); background:rgba(232,19,42,0.1); }
+.multi-btn.selected::before { width:100%; }
+.multi-check { width:17px; height:17px; border:1.5px solid var(–border); border-radius:3px; flex-shrink:0; transition:all 0.15s; display:flex; align-items:center; justify-content:center; position:relative; z-index:1; font-size:0.65rem; color:white; }
+.multi-btn.selected .multi-check { background:var(–red); border-color:var(–red); }
+.multi-check::after { content:‘✓’; opacity:0; transition:opacity 0.15s; }
+.multi-btn.selected .multi-check::after { opacity:1; }
+.multi-label { position:relative; z-index:1; }
+
+/* Age */
+.age-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:2rem; }
+.age-btn { background:var(–card); border:1px solid var(–border); color:var(–light); padding:1rem; text-align:center; font-family:‘Instrument Sans’,sans-serif; font-size:0.95rem; font-weight:500; cursor:pointer; transition:all 0.15s ease; }
+.age-btn:hover { border-color:rgba(232,19,42,0.5); }
+.age-btn.selected { border-color:var(–red); background:rgba(232,19,42,0.13); }
+
+/* Nav */
+.nav-row { display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem; }
+.btn-back { background:none; border:1px solid var(–border); color:var(–muted); padding:0.85rem 1.5rem; font-family:‘Instrument Sans’,sans-serif; font-size:0.82rem; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+.btn-back:hover { color:var(–light); border-color:rgba(255,255,255,0.25); }
+.btn-next { background:var(–red); border:none; color:white; padding:0.9rem 2.2rem; font-family:‘Instrument Sans’,sans-serif; font-size:0.85rem; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+.btn-next::before { content:’’; position:absolute; inset:0; background:var(–orange); transform:translateX(-101%); transition:transform 0.25s ease; }
+.btn-next:hover::before { transform:translateX(0); }
+.btn-next span { position:relative; z-index:1; }
+.error-msg { font-size:0.8rem; color:#FF8A8A; margin-top:-1.2rem; margin-bottom:1.5rem; opacity:0; transition:opacity 0.2s; }
+.error-msg.show { opacity:1; }
+
+/* Thank you */
+.thank-you { display:none; text-align:center; padding:3rem 1rem; animation:slideIn 0.5s ease both; }
+.thank-you.active { display:block; }
+.ty-icon { font-size:4rem; margin-bottom:1.5rem; display:block; }
+.ty-title { font-family:‘Bebas Neue’,sans-serif; font-size:3.5rem; letter-spacing:0.05em; margin-bottom:0.5rem; }
+.ty-sub { font-family:‘Instrument Serif’,serif; font-style:italic; font-size:1.15rem; color:var(–muted); margin-bottom:2.5rem; }
+.results-box { background:var(–card); border:1px solid var(–border); padding:2rem; text-align:left; }
+.results-title { font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase; color:var(–red); margin-bottom:1.2rem; }
+.result-row { display:flex; justify-content:space-between; align-items:baseline; padding:0.65rem 0; border-bottom:1px solid var(–border); font-size:0.9rem; gap:1rem; }
+.result-row:last-child { border-bottom:none; }
+.result-q { color:var(–muted); flex-shrink:0; }
+.result-a { color:var(–light); font-weight:600; text-align:right; }
+
+/* ─── ADMIN ─── */
+.a-topbar { background:#161412; border-bottom:1px solid var(–border); padding:1.2rem 2rem; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+.a-brand { font-family:‘Bebas Neue’,sans-serif; font-size:1.8rem; letter-spacing:0.08em; }
+.a-brand span { color:var(–red); }
+.a-label { font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase; color:var(–muted); }
+.resp-badge { background:var(–red); color:white; font-size:0.78rem; font-weight:600; padding:0.35rem 0.9rem; letter-spacing:0.1em; }
+.a-clear { background:none; border:1px solid rgba(255,255,255,0.1); color:var(–muted); font-family:‘Instrument Sans’,sans-serif; font-size:0.78rem; padding:0.4rem 1rem; cursor:pointer; transition:all 0.2s; margin-left:0.8rem; }
+.a-clear:hover { color:#ff6b6b; border-color:rgba(255,80,80,0.3); }
+.a-main { max-width:1100px; margin:0 auto; padding:2rem 1.5rem 4rem; }
+.empty-state { text-align:center; padding:6rem 2rem; }
+.empty-icon { font-size:4rem; margin-bottom:1.5rem; opacity:0.4; }
+.empty-title { font-family:‘Bebas Neue’,sans-serif; font-size:2.5rem; color:var(–muted); margin-bottom:0.5rem; }
+.empty-sub { color:var(–muted); font-size:0.92rem; line-height:1.7; }
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+.stat-card { background:var(–card); border:1px solid var(–border); padding:1.5rem; }
+.stat-lbl { font-size:0.68rem; letter-spacing:0.25em; text-transform:uppercase; color:var(–muted); margin-bottom:0.6rem; }
+.stat-val { font-family:‘Bebas Neue’,sans-serif; font-size:2.8rem; color:var(–light); line-height:1; }
+.stat-val small { font-family:‘Instrument Sans’,sans-serif; font-size:0.8rem; color:var(–muted); font-weight:400; margin-left:0.2rem; }
+.charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+.chart-card { background:var(–card); border:1px solid var(–border); padding:1.5rem; }
+.chart-card.full { grid-column:1/-1; }
+.chart-title { font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; color:var(–red); margin-bottom:1.2rem; }
+.bar-chart { display:flex; flex-direction:column; gap:0.55rem; }
+.bar-row { display:grid; grid-template-columns:120px 1fr 32px; align-items:center; gap:0.6rem; }
+.bar-lbl { color:var(–muted); font-size:0.74rem; text-align:right; }
+.bar-track { height:22px; background:rgba(255,255,255,0.05); border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; background:linear-gradient(90deg,var(–red),var(–orange)); border-radius:2px; transition:width 0.6s ease; min-width:2px; }
+.bar-cnt { color:var(–light); font-weight:600; font-size:0.78rem; }
+.scale-chart { display:flex; align-items:flex-end; gap:0.3rem; height:80px; margin-bottom:0.4rem; }
+.scale-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:0.25rem; }
+.scale-bar { width:100%; background:linear-gradient(to top,var(–red),var(–orange)); border-radius:2px 2px 0 0; transition:height 0.6s ease; min-height:2px; }
+.scale-num { font-size:0.65rem; color:var(–muted); }
+.scale-cnt-lbl { font-size:0.65rem; color:var(–light); font-weight:600; min-height:0.9rem; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+thead th { background:var(–card2); color:var(–muted); font-size:0.65rem; letter-spacing:0.2em; text-transform:uppercase; padding:0.8rem 1rem; text-align:left; border-bottom:1px solid var(–border); font-weight:500; white-space:nowrap; }
+tbody tr { border-bottom:1px solid rgba(255,255,255,0.04); transition:background 0.15s; }
+tbody tr:hover { background:rgba(255,255,255,0.02); }
+tbody td { padding:0.75rem 1rem; color:var(–light); vertical-align:middle; }
+.badge { display:inline-block; padding:0.2rem 0.5rem; font-size:0.7rem; font-weight:600; }
+.badge-red { background:rgba(232,19,42,0.2); color:#FF6B7A; }
+.badge-green { background:rgba(46,204,113,0.15); color:#2ECC71; }
+.badge-orange { background:rgba(244,106,26,0.2); color:var(–orange); }
+.ts-text { color:var(–muted); font-size:0.75rem; }
+.tag-wrap { display:flex; flex-wrap:wrap; gap:0.25rem; }
+.tag { background:rgba(255,255,255,0.06); color:var(–muted); font-size:0.68rem; padding:0.15rem 0.4rem; white-space:nowrap; }
+
+@media(max-width:768px) {
+.stats-row { grid-template-columns:1fr 1fr; }
+.charts-grid { grid-template-columns:1fr; }
+.charts-grid .full { grid-column:1; }
+}
+@media(max-width:480px) {
+.scale-btn { font-size:0.78rem; }
+.multi-grid,.age-grid { grid-template-columns:1fr; }
+.price-display { font-size:3.5rem; }
+.bar-row { grid-template-columns:80px 1fr 28px; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- ══════════ SURVEY PAGE ══════════ -->
+
+<div class="page active" id="surveyPage">
+  <div class="s-header">
+    <div class="brand">E<span>D</span>amage</div>
+    <h1 class="s-title">Hjelp oss forme<br>Bergen's første rage room</h1>
+    <p class="s-sub">6 raske spørsmål. Svarene hjelper oss bygge noe du faktisk vil bruke.</p>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="progressText">Spørsmål 1 av 6</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="s-main">
+
+```
+<!-- Q1 Frustrasjon -->
+<div class="question-card active" id="q1">
+  <div class="q-number">Spørsmål 01</div>
+  <h2 class="q-text">På en skala fra 1 til 10 — hvor ofte føler du deg frustrert eller stresset i hverdagen?</h2>
+  <div class="scale-wrap">
+    <div class="scale-labels"><span>Sjelden stresset</span><span>Alltid på kokepunktet</span></div>
+    <div class="scale-btns" id="scale1">
+      <button class="scale-btn" onclick="selectScale('scale1','q1',1,this)"><span>1</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',2,this)"><span>2</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',3,this)"><span>3</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',4,this)"><span>4</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',5,this)"><span>5</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',6,this)"><span>6</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',7,this)"><span>7</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',8,this)"><span>8</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',9,this)"><span>9</span></button>
+      <button class="scale-btn" onclick="selectScale('scale1','q1',10,this)"><span>10</span></button>
+    </div>
+  </div>
+  <div class="error-msg" id="err1">Velg et tall for å fortsette</div>
+  <div class="nav-row"><div></div><button class="btn-next" onclick="next(1)"><span>Neste →</span></button></div>
+</div>
+
+<!-- Q2 Pris -->
+<div class="question-card" id="q2">
+  <div class="q-number">Spørsmål 02</div>
+  <h2 class="q-text">Hva er det maksimale du ville betalt for en 30-minutters smash-session?</h2>
+  <div class="slider-wrap">
+    <div class="price-display" id="priceDisplay">299</div>
+    <div class="price-unit">kroner per person</div>
+    <input type="range" id="priceSlider" min="99" max="699" step="50" value="299" oninput="updatePrice(this.value)">
+    <div class="slider-ticks"><span>99</span><span>199</span><span>299</span><span>399</span><span>499</span><span>599</span><span>699 kr</span></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn-back" onclick="back(2)">← Tilbake</button>
+    <button class="btn-next" onclick="next(2)"><span>Neste →</span></button>
+  </div>
+</div>
+
+<!-- Q3 Alder -->
+<div class="question-card" id="q3">
+  <div class="q-number">Spørsmål 03</div>
+  <h2 class="q-text">Hvilken aldersgruppe tilhører du?</h2>
+  <div class="age-grid" id="ageGrid">
+    <button class="age-btn" onclick="selectAge('15–17 år',this)">15–17 år</button>
+    <button class="age-btn" onclick="selectAge('18–24 år',this)">18–24 år</button>
+    <button class="age-btn" onclick="selectAge('25–34 år',this)">25–34 år</button>
+    <button class="age-btn" onclick="selectAge('35–44 år',this)">35–44 år</button>
+    <button class="age-btn" onclick="selectAge('45–54 år',this)">45–54 år</button>
+    <button class="age-btn" onclick="selectAge('55+ år',this)">55+ år</button>
+  </div>
+  <div class="error-msg" id="err3">Velg aldersgruppe for å fortsette</div>
+  <div class="nav-row">
+    <button class="btn-back" onclick="back(3)">← Tilbake</button>
+    <button class="btn-next" onclick="next(3)"><span>Neste →</span></button>
+  </div>
+</div>
+
+<!-- Q4 Hvem — MULTI -->
+<div class="question-card" id="q4">
+  <div class="q-number">Spørsmål 04</div>
+  <h2 class="q-text">Hvem ville du typisk dratt til EDamage med?</h2>
+  <p class="q-hint">Du kan velge flere alternativer</p>
+  <div class="multi-grid">
+    <button class="multi-btn" onclick="toggleItem('hvem','Venner / vennegjengen',this)"><div class="multi-check"></div><span class="multi-label">👯 Venner / vennegjengen</span></button>
+    <button class="multi-btn" onclick="toggleItem('hvem','Partner / date night',this)"><div class="multi-check"></div><span class="multi-label">❤️ Partner / date night</span></button>
+    <button class="multi-btn" onclick="toggleItem('hvem','Kollegaer / firmatur',this)"><div class="multi-check"></div><span class="multi-label">💼 Kollegaer / firmatur</span></button>
+    <button class="multi-btn" onclick="toggleItem('hvem','Familie',this)"><div class="multi-check"></div><span class="multi-label">👨‍👩‍👧 Familie</span></button>
+    <button class="multi-btn" onclick="toggleItem('hvem','Alene',this)"><div class="multi-check"></div><span class="multi-label">🙋 Alene</span></button>
+    <button class="multi-btn" onclick="toggleItem('hvem','Bursdag / EVJF',this)"><div class="multi-check"></div><span class="multi-label">🎉 Bursdag / EVJF</span></button>
+  </div>
+  <div class="error-msg" id="err4">Velg minst ett alternativ</div>
+  <div class="nav-row">
+    <button class="btn-back" onclick="back(4)">← Tilbake</button>
+    <button class="btn-next" onclick="next(4)"><span>Neste →</span></button>
+  </div>
+</div>
+
+<!-- Q5 Knuse — MULTI -->
+<div class="question-card" id="q5">
+  <div class="q-number">Spørsmål 05</div>
+  <h2 class="q-text">Hva høres mest fristende ut å knuse?</h2>
+  <p class="q-hint">Du kan velge flere alternativer</p>
+  <div class="multi-grid">
+    <button class="multi-btn" onclick="toggleItem('knuse','Glass og keramikk',this)"><div class="multi-check"></div><span class="multi-label">🥂 Glass og keramikk</span></button>
+    <button class="multi-btn" onclick="toggleItem('knuse','PC og elektronikk',this)"><div class="multi-check"></div><span class="multi-label">💻 PC og elektronikk</span></button>
+    <button class="multi-btn" onclick="toggleItem('knuse','Møbler og stoler',this)"><div class="multi-check"></div><span class="multi-label">🪑 Møbler og stoler</span></button>
+    <button class="multi-btn" onclick="toggleItem('knuse','TV og skjermer',this)"><div class="multi-check"></div><span class="multi-label">📺 TV og skjermer</span></button>
+    <button class="multi-btn" onclick="toggleItem('knuse','Kopimaskin / printer',this)"><div class="multi-check"></div><span class="multi-label">🖨️ Kopimaskin / printer</span></button>
+    <button class="multi-btn" onclick="toggleItem('knuse','Alt som finnes!',this)"><div class="multi-check"></div><span class="multi-label">💥 Alt som finnes!</span></button>
+  </div>
+  <div class="error-msg" id="err5">Velg minst ett alternativ</div>
+  <div class="nav-row">
+    <button class="btn-back" onclick="back(5)">← Tilbake</button>
+    <button class="btn-next" onclick="next(5)"><span>Neste →</span></button>
+  </div>
+</div>
+
+<!-- Q6 Sannsynlighet -->
+<div class="question-card" id="q6">
+  <div class="q-number">Spørsmål 06</div>
+  <h2 class="q-text">Hvor sannsynlig er det at du besøker EDamage når vi åpner i Bergen?</h2>
+  <div class="scale-wrap">
+    <div class="scale-labels"><span>Aldri i livet</span><span>Dag én, garantert</span></div>
+    <div class="scale-btns" id="scale6">
+      <button class="scale-btn" onclick="selectScale('scale6','q6',1,this)"><span>1</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',2,this)"><span>2</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',3,this)"><span>3</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',4,this)"><span>4</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',5,this)"><span>5</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',6,this)"><span>6</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',7,this)"><span>7</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',8,this)"><span>8</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',9,this)"><span>9</span></button>
+      <button class="scale-btn" onclick="selectScale('scale6','q6',10,this)"><span>10</span></button>
+    </div>
+  </div>
+  <div class="error-msg" id="err6">Velg et tall for å fullføre</div>
+  <div class="nav-row">
+    <button class="btn-back" onclick="back(6)">← Tilbake</button>
+    <button class="btn-next" onclick="next(6)"><span>Fullfør 💥</span></button>
+  </div>
+</div>
+
+<!-- Takk -->
+<div class="thank-you" id="thankyou">
+  <span class="ty-icon">💥</span>
+  <div class="ty-title">Tusen takk!</div>
+  <p class="ty-sub">Svarene dine hjelper oss bygge noe skikkelig bra i Bergen.</p>
+  <div class="results-box">
+    <div class="results-title">Dine svar</div>
+    <div id="resultsList"></div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ══════════ ADMIN PAGE ══════════ -->
+
+<div class="page" id="adminPage">
+  <div class="a-topbar">
+    <div>
+      <div class="a-brand">E<span>D</span>amage</div>
+      <div class="a-label">Admin — Markedsundersøkelse</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem">
+      <span class="resp-badge" id="respCount">0 svar</span>
+      <button class="a-clear" onclick="clearAll()">Slett alle</button>
+    </div>
+  </div>
+  <div class="a-main">
+
+```
+<div class="empty-state" id="emptyState">
+  <div class="empty-icon">📊</div>
+  <div class="empty-title">Ingen svar ennå</div>
+  <p class="empty-sub">Del filen med folk — åpne den selv for å svare,<br>og last inn admin-siden etterpå for å se resultatene.</p>
+</div>
+
+<div id="dashboard" style="display:none">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-lbl">Totalt svar</div><div class="stat-val" id="statTotal">0</div></div>
+    <div class="stat-card"><div class="stat-lbl">Snitt frustrasjon</div><div class="stat-val" id="statFrust">—<small>/ 10</small></div></div>
+    <div class="stat-card"><div class="stat-lbl">Snitt maks pris</div><div class="stat-val" id="statPris">—<small>kr</small></div></div>
+    <div class="stat-card"><div class="stat-lbl">Snitt besøksvillighet</div><div class="stat-val" id="statSann">—<small>/ 10</small></div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Frustrasjonsnivå fordeling</div>
+      <div class="scale-chart" id="frustChart"></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--muted);margin-top:0.3rem"><span>1</span><span>5</span><span>10</span></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Besøksvillighet fordeling</div>
+      <div class="scale-chart" id="sannChart"></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--muted);margin-top:0.3rem"><span>1</span><span>5</span><span>10</span></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Aldersfordeling</div>
+      <div class="bar-chart" id="ageChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Hvem vil de dra med (flervalg)</div>
+      <div class="bar-chart" id="hvemChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Hva vil de knuse (flervalg)</div>
+      <div class="bar-chart" id="knuseChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Maks pris fordeling</div>
+      <div class="bar-chart" id="prisChart"></div>
+    </div>
+  </div>
+
+  <div class="chart-card full" style="margin-top:1rem">
+    <div class="chart-title">Alle svar</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Tidspunkt</th><th>Alder</th><th>Frustrasjon</th><th>Maks pris</th><th>Med hvem</th><th>Vil knuse</th><th>Besøksvillighet</th></tr></thead>
+        <tbody id="respTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+// ── Supabase config ──
+const SUPA_URL = 'https://vqapigfgxqwwxjtipjqx.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxYXBpZ2ZneHF3d3hqdGlwanF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxMjUzNzksImV4cCI6MjA5MzcwMTM3OX0.-Flzp-QFdT8oAlvIZcqPUmIEFksS0r79Dona8qgIoNo';
+
+async function sbFetch(path, opts={}) {
+  const res = await fetch(SUPA_URL + path, {
+    headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal', ...opts.headers },
+    ...opts
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const text = await res.text();
+  return text ? JSON.parse(text) : [];
+}
+
+const ans = { q1:null, q2:299, q3:null, hvem:[], knuse:[], q6:null };
+
+// ── Router ──
+(function init() {
+  if (location.search.includes('admin')) {
+    document.getElementById('surveyPage').classList.remove('active');
+    document.getElementById('adminPage').classList.add('active');
+    renderAdmin();
+    setInterval(renderAdmin, 10000);
+  }
+  updatePrice(299);
+  updateProgress(1);
+})();
+
+// ── Survey ──
+function updateProgress(q) {
+  const pct = Math.round(((q-1)/6)*100);
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressText').textContent = q<=6 ? `Spørsmål ${q} av 6` : 'Fullført!';
+  document.getElementById('progressPct').textContent = pct+'%';
+}
+function selectScale(gid, key, val, el) {
+  document.getElementById(gid).querySelectorAll('.scale-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  ans[key] = val;
+}
+function updatePrice(val) {
+  ans.q2 = parseInt(val);
+  const d = document.getElementById('priceDisplay');
+  d.textContent = val;
+  d.classList.add('pulse');
+  setTimeout(()=>d.classList.remove('pulse'),300);
+  const pct = ((val-99)/(699-99))*100;
+  document.getElementById('priceSlider').style.background = `linear-gradient(90deg,#E8132A ${pct}%,rgba(255,255,255,0.1) ${pct}%)`;
+}
+function selectAge(val, el) {
+  document.getElementById('ageGrid').querySelectorAll('.age-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  ans.q3 = val;
+}
+function toggleItem(key, val, el) {
+  el.classList.toggle('selected');
+  if (el.classList.contains('selected')) { if(!ans[key].includes(val)) ans[key].push(val); }
+  else { ans[key] = ans[key].filter(v=>v!==val); }
+}
+function showErr(id) {
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+function goTo(from, to) {
+  document.getElementById(`q${from}`).classList.remove('active');
+  const n = document.getElementById(`q${to}`);
+  n.style.animation='none'; n.offsetHeight; n.style.animation='';
+  n.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function next(q) {
+  if (q===1 && !ans.q1)             { showErr('err1'); return; }
+  if (q===3 && !ans.q3)             { showErr('err3'); return; }
+  if (q===4 && ans.hvem.length===0)  { showErr('err4'); return; }
+  if (q===5 && ans.knuse.length===0) { showErr('err5'); return; }
+  if (q===6 && !ans.q6)             { showErr('err6'); return; }
+  if (q===6) { finish(); return; }
+  updateProgress(q+1);
+  goTo(q, q+1);
+}
+function back(q) { updateProgress(q-1); goTo(q, q-1); }
+
+async function finish() {
+  // Show thank you immediately
+  document.getElementById('q6').classList.remove('active');
+  document.getElementById('thankyou').classList.add('active');
+  document.getElementById('progressFill').style.width='100%';
+  document.getElementById('progressText').textContent='Fullført!';
+  document.getElementById('progressPct').textContent='100%';
+  document.getElementById('resultsList').innerHTML = [
+    ['Frustrasjonsnivå', ans.q1+' / 10'],
+    ['Maks pris (30 min)', ans.q2+' kr'],
+    ['Aldersgruppe', ans.q3],
+    ['Ville dratt med', ans.hvem.join(', ')],
+    ['Vil knuse', ans.knuse.join(', ')],
+    ['Sannsynlighet for besøk', ans.q6+' / 10'],
+  ].map(([q,a])=>`<div class="result-row"><span class="result-q">${q}</span><span class="result-a">${a||'—'}</span></div>`).join('');
+
+  // Save to Supabase
+  try {
+    await sbFetch('/rest/v1/responses', {
+      method: 'POST',
+      body: JSON.stringify({
+        frustrasjon: ans.q1,
+        maks_pris: ans.q2,
+        alder: ans.q3,
+        med_hvem: ans.hvem,
+        vil_knuse: ans.knuse,
+        sannsynlighet: ans.q6
+      })
+    });
+  } catch(e) { console.error('Lagring feilet:', e); }
+}
+
+// ── Admin ──
+async function loadResponses() {
+  return await sbFetch('/rest/v1/responses?select=*&order=created_at.desc');
+}
+
+function avg(arr,key) {
+  const v=arr.map(r=>r[key]).filter(v=>v!=null&&!isNaN(v));
+  return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1):null;
+}
+function countBy(arr,key) { const c={}; arr.forEach(r=>{const v=r[key];if(v)c[v]=(c[v]||0)+1;}); return c; }
+function countMulti(arr,key) { const c={}; arr.forEach(r=>{const v=r[key];if(Array.isArray(v))v.forEach(i=>{c[i]=(c[i]||0)+1;})}); return c; }
+
+function drawScale(arr,key,cid) {
+  const c={}; for(let i=1;i<=10;i++)c[i]=0;
+  arr.forEach(r=>{if(r[key])c[r[key]]=(c[r[key]]||0)+1;});
+  const max=Math.max(...Object.values(c),1);
+  document.getElementById(cid).innerHTML=Object.entries(c).map(([n,cnt])=>`
+    <div class="scale-col">
+      <div class="scale-cnt-lbl">${cnt||''}</div>
+      <div class="scale-bar" style="height:${Math.round((cnt/max)*70)}px"></div>
+      <div class="scale-num">${n}</div>
+    </div>`).join('');
+}
+function drawBar(counts,cid) {
+  const s=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(...s.map(([,v])=>v),1);
+  document.getElementById(cid).innerHTML=s.length?s.map(([l,c])=>`
+    <div class="bar-row">
+      <div class="bar-lbl">${l}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round((c/max)*100)}%"></div></div>
+      <div class="bar-cnt">${c}</div>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:0.82rem">Ingen data</div>';
+}
+function bc(v){return v>=8?'badge-green':v>=5?'badge-orange':'badge-red';}
+function ft(ts){if(!ts)return'—';const d=new Date(ts);return d.toLocaleDateString('no-NO',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'});}
+function tags(arr){return(Array.isArray(arr)?arr:[]).map(t=>`<span class="tag">${t}</span>`).join('')||'—';}
+
+async function renderAdmin() {
+  document.getElementById('respCount').textContent = '…';
+  let resp;
+  try { resp = await loadResponses(); }
+  catch(e) { document.getElementById('respCount').textContent = 'Feil'; console.error(e); return; }
+
+  document.getElementById('respCount').textContent = resp.length+' svar';
+  if(!resp.length){
+    document.getElementById('emptyState').style.display='block';
+    document.getElementById('dashboard').style.display='none';
+    return;
+  }
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('statTotal').textContent=resp.length;
+  document.getElementById('statFrust').innerHTML=(avg(resp,'frustrasjon')||'—')+'<small>/ 10</small>';
+  document.getElementById('statPris').innerHTML=(avg(resp,'maks_pris')?.split('.')[0]||'—')+'<small>kr</small>';
+  document.getElementById('statSann').innerHTML=(avg(resp,'sannsynlighet')||'—')+'<small>/ 10</small>';
+  drawScale(resp,'frustrasjon','frustChart');
+  drawScale(resp,'sannsynlighet','sannChart');
+  drawBar(countBy(resp,'alder'),'ageChart');
+  drawBar(countMulti(resp,'med_hvem'),'hvemChart');
+  drawBar(countMulti(resp,'vil_knuse'),'knuseChart');
+  const pc={};
+  resp.forEach(r=>{if(r.maks_pris){const k=r.maks_pris+' kr';pc[k]=(pc[k]||0)+1;}});
+  const po={};[99,149,199,249,299,349,399,449,499,549,599,649,699].forEach(p=>{const k=p+' kr';if(pc[k])po[k]=pc[k];});
+  drawBar(po,'prisChart');
+  document.getElementById('respTable').innerHTML=resp.map((r,i)=>`
+    <tr>
+      <td class="ts-text">${i+1}</td>
+      <td class="ts-text">${ft(r.created_at)}</td>
+      <td>${r.alder||'—'}</td>
+      <td><span class="badge ${bc(r.frustrasjon)}">${r.frustrasjon||'—'}/10</span></td>
+      <td><strong>${r.maks_pris||'—'} kr</strong></td>
+      <td><div class="tag-wrap">${tags(r.med_hvem)}</div></td>
+      <td><div class="tag-wrap">${tags(r.vil_knuse)}</div></td>
+      <td><span class="badge ${bc(r.sannsynlighet)}">${r.sannsynlighet||'—'}/10</span></td>
+    </tr>`).join('');
+}
+
+async function clearAll() {
+  if(!confirm('Slette alle svar? Kan ikke angres.')) return;
+  try {
+    await sbFetch('/rest/v1/responses?id=gte.0', { method:'DELETE' });
+    renderAdmin();
+  } catch(e) { alert('Feil ved sletting: '+e.message); }
+}
+</script>
+
+</body>
+</html>
